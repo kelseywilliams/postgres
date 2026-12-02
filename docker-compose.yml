@@ -13,7 +13,6 @@ services:
         volumes:
             - ./init:/docker-entrypoint-initdb.d
             - postgres_data:/var/lib/postgresql/data
-            - ./logs:/var/log/postgresql
             - ./postgres.conf:/etc/postgresql/postgresql.conf
             - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
         command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
@@ -23,6 +22,13 @@ services:
             - readonly_pwd
         networks:
             - site
+        # Logs go to stderr (postgres.conf: logging_collector = off), so `docker logs postgres` has
+        # them. No logging.service label: its output is text, not records.
+        logging:
+            driver: json-file
+            options:
+                max-size: "10m"
+                max-file: "3"
         healthcheck:
             test: ["CMD", "pg_isready", "-U", "admin", "-d", "apidb"]
             interval: 10s
